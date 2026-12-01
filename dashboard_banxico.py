@@ -245,16 +245,46 @@ with derecha:
 
 abajo_izq, abajo_der = st.columns(2)
 with abajo_izq:
-    st.subheader("Qué tan movido estuvo cada año")
-    principal["Variacion"] = principal["Valor"].pct_change() * 100
-    porAnio = principal.dropna(subset=["Variacion"])
+    st.subheader("Variación porcentual anual")
 
+    # Ordenar los datos por fecha
+    anual = (
+        principal.sort_values("Fecha")
+        .groupby("Anio")["Valor"]
+        .agg(["first", "last"])
+        .reset_index()
+    )
+
+    # Calcular el cambio porcentual de cada año
+    anual["Cambio anual (%)"] = (
+        (anual["last"] / anual["first"] - 1) * 100
+    )
+
+    # Crear la gráfica
     fig, ax = plt.subplots(figsize=(6, 3.4))
-    sns.boxplot(data=porAnio, x="Anio", y="Variacion", color=GRIS, ax=ax)
-    ax.axhline(0, color=ROJO, linewidth=1, linestyle="--")
+
+    colores = [
+        ROJO if valor > 0 else AZUL_POS
+        for valor in anual["Cambio anual (%)"]
+    ]
+
+    ax.bar(
+        anual["Anio"].astype(str),
+        anual["Cambio anual (%)"],
+        color=colores
+    )
+
+    ax.axhline(0, color="gray", linewidth=0.8)
+
     ax.set_xlabel("Año")
-    ax.set_ylabel("Variación diaria (%)")
+    ax.set_ylabel("Variación anual (%)")
+
     st.pyplot(fig)
+
+    st.caption(
+        "Rojo: el tipo de cambio aumentó. "
+        "Azul: el tipo de cambio disminuyó."
+    )
 
 with abajo_der:
     st.subheader("Promedio por mes y año")
